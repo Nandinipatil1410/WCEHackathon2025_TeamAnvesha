@@ -4,7 +4,8 @@ const OpenAI = require('openai');
 require('dotenv').config();
 
 const app = express();
-app.use(cors());
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:3000').split(',').map(o => o.trim());
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 
@@ -14,7 +15,10 @@ const openai = new OpenAI({
 });
 
 app.post('/api/nvidia', async (req, res) => {
-  const { messages } = req.body;
+  const { messages } = req.body || {};
+  if (!Array.isArray(messages) || messages.length === 0 || messages.length > 30) {
+    return res.status(400).json({ error: 'Invalid messages payload' });
+  }
 
   try {
     res.setHeader('Content-Type', 'text/event-stream');
@@ -45,7 +49,7 @@ app.post('/api/nvidia', async (req, res) => {
     res.end();
   } catch (error) {
     console.error('Error communicating with NVIDIA API:', error.message);
-    res.status(500).json({ error: 'Error calling NVIDIA API', details: error.message });
+    res.status(500).json({ error: 'Error calling NVIDIA API' });
   }
 });
 
