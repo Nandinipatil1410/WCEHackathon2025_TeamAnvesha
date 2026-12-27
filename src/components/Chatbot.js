@@ -200,7 +200,7 @@ const ChatbotPage = ({ currentLang }) => {
         const response = await fetch("https://waves-api.smallest.ai/api/v1/lightning/get_speech", {
           method: "POST",
           headers: {
-            Authorization: `Bearer REDACTED_SECRET`,
+            Authorization: `Bearer ${process.env.REACT_APP_SMALLEST_AI_API_KEY || ""}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -232,35 +232,34 @@ const ChatbotPage = ({ currentLang }) => {
     }
   };
 
+  const escapeHtml = (str) =>
+    String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
   const formatBotResponse = (text, language) => {
-    const devanagariRegex = /[\u0900-\u097F]/;
-    const isDevanagari = devanagariRegex.test(text);
-
-    if (isDevanagari) {
-      return text
-        .replace(/\n\n/g, "<br/><br/>")
-        .replace(/\n/g, "<br/>")
-        .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
-        .replace(/\*(.*?)\*/g, "<i>$1</i>")
-        .replace(/`([^`]+)`/g, "<code>$1</code>")
-        .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank">$1</a>')
-        .replace(/#{1,6}\s*(.*?)\n/g, "<b>$1</b><br/>");
-    }
-
-    return text
+    const safe = escapeHtml(text || "");
+    return safe
       .replace(/\n\n/g, "<br/><br/>")
       .replace(/\n/g, "<br/>")
       .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
       .replace(/\*(.*?)\*/g, "<i>$1</i>")
       .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank">$1</a>')
-      .replace(/#{1,6}\s*(.*?)\n/g, "<b>$1</b><br/>");
+      .replace(/\[(.*?)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/#{1,6}\s*(.*?)<br\/>/g, "<b>$1</b><br/>");
   };
 
   {
     messages.map((msg, index) => (
       <div key={index} className={`message ${msg.sender}`}>
-        <p className="formatted-text" dangerouslySetInnerHTML={{ __html: msg.sender === 'bot' ? formatBotResponse(msg.text, selectedLanguage) : msg.text }}></p>
+        {msg.sender === 'bot' ? (
+                  <p className="formatted-text" dangerouslySetInnerHTML={{ __html: formatBotResponse(msg.text, selectedLanguage) }}></p>
+                ) : (
+                  <p className="formatted-text">{msg.text}</p>
+                )}
         {msg.sender === 'bot' && (
           <IconButton onClick={() => speakText(msg.text)}>
             <VolumeUpIcon />
@@ -282,7 +281,11 @@ const ChatbotPage = ({ currentLang }) => {
           <div className="messages-container">
             {messages.map((msg, index) => (
               <div key={index} className={`message ${msg.sender}`}>
-                <p className="formatted-text" dangerouslySetInnerHTML={{ __html: msg.sender === 'bot' ? formatBotResponse(msg.text, selectedLanguage) : msg.text }}></p>
+                {msg.sender === 'bot' ? (
+                  <p className="formatted-text" dangerouslySetInnerHTML={{ __html: formatBotResponse(msg.text, selectedLanguage) }}></p>
+                ) : (
+                  <p className="formatted-text">{msg.text}</p>
+                )}
                 {msg.sender === 'bot' && (
                   <IconButton onClick={() => speakText(msg.text)}>
                     <VolumeUpIcon />

@@ -240,7 +240,7 @@ export default function GovtSchemes({ currentLang }) {
       const response = await fetch("https://waves-api.smallest.ai/api/v1/lightning/get_speech", {
         method: "POST",
         headers: {
-          Authorization: "Bearer REDACTED_SECRET",
+          Authorization: `Bearer ${process.env.REACT_APP_SMALLEST_AI_API_KEY || ""}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ voice_id: voiceId, text, speed: 1, sample_rate: 24000, add_wav_header: true }),
